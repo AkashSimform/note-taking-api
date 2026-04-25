@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notes App</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>📝 Notes App</h1>
+      <div class="header-actions">
+        <button id="new-note-btn" class="btn btn-primary">+ New Note</button>
+      </div>
+    </header>
+
+    <div class="search-bar">
+      <input
+        type="text"
+        id="search-input"
+        placeholder="Search notes by keyword..."
+        autocomplete="off"
+      />
+      <input
+        type="text"
+        id="tags-input"
+        placeholder="Filter by tags (comma-separated)..."
+        autocomplete="off"
+      />
+      <button id="search-btn" class="btn">Search</button>
+      <button id="clear-search-btn" class="btn btn-secondary">Clear</button>
+    </div>
+
+    <main>
+      <div id="notes-list" class="notes-grid"></div>
+      <div id="pagination" class="pagination"></div>
+    </main>
+
+    <!-- Create/Edit Modal -->
+    <div id="note-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modal-title">New Note</h2>
+          <button id="close-modal" class="close-btn">&times;</button>
+        </div>
+        <form id="note-form">
+          <div class="form-group">
+            <label for="note-title">Title *</label>
+            <input
+              type="text"
+              id="note-title"
+              name="title"
+              required
+              maxlength="500"
+              placeholder="Enter note title..."
+            />
+            <span class="char-count" id="title-count">0/500</span>
+          </div>
+
+          <div class="form-group">
+            <label for="note-content">Content *</label>
+            <textarea
+              id="note-content"
+              name="content"
+              required
+              maxlength="100000"
+              rows="10"
+              placeholder="Enter note content..."
+            ></textarea>
+            <span class="char-count" id="content-count">0/100000</span>
+          </div>
+
+          <div class="form-group">
+            <label for="note-tags">Tags (comma-separated, max 20)</label>
+            <input
+              type="text"
+              id="note-tags"
+              name="tags"
+              placeholder="javascript, tutorial, programming..."
+            />
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="cancel-btn" class="btn btn-secondary">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Note</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

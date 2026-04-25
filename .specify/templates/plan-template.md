@@ -31,7 +31,46 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+**Principle I - Library-First Architecture**:
+- [ ] Feature can be implemented as standalone library(ies) with clear boundaries
+- [ ] Libraries identified and documented with purpose statements
+- [ ] Dependencies between libraries mapped
+
+**Principle II - Test-Driven Development**:
+- [ ] Test strategy defined (unit, integration, contract tests)
+- [ ] Test-first workflow confirmed in task ordering
+- [ ] Acceptance criteria from spec.md are testable
+
+**Principle III - Functional Programming Patterns**:
+- [ ] Pure functions identified for core logic
+- [ ] Immutable data structures planned
+- [ ] Shared mutable state minimized or justified
+
+**Principle IV - API-First Design**:
+- [ ] API contracts defined (OpenAPI, GraphQL schemas, interfaces)
+- [ ] Request/response formats specified
+- [ ] Error codes and edge cases documented
+
+**Principle V - Simplicity Enforcement**:
+- [ ] Solution is simplest that meets requirements (YAGNI check)
+- [ ] Any complexity is explicitly justified
+- [ ] No speculative features or premature abstractions
+
+**Principle VI - Integration-First Testing**:
+- [ ] Real system integration tests identified
+- [ ] Mock usage justified where necessary
+- [ ] Test environment mirrors production
+
+**Principle VII - Specifications as Source of Truth**:
+- [ ] Feature traceable to spec.md
+- [ ] All requirements documented before design
+- [ ] Change process respects spec-first workflow
+
+**Principle VIII - AI Feature Control** (if applicable):
+- [ ] AI outputs are deterministic or have confidence scoring
+- [ ] Human review gates identified
+- [ ] Fallback mechanisms designed
+- [ ] Model versions and prompts will be version-controlled
 
 ## Project Structure
 
