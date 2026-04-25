@@ -1,0 +1,497 @@
+openapi: 3.1.0
+info:
+  title: Notes API
+  version: 1.0.0
+  description: |
+    Smart note-taking API with CRUD operations, tagging, search, and AI-powered summarization.
+    
+    **Library-First Architecture**: This API is a thin layer over independent libraries 
+    (notes-core, notes-search, notes-ai-summary) that can be used standalone.
+    
+    **Constitution Compliance**: 
+    - API-First Design (Principle IV)
+    - TDD with testable contracts (Principle II)
+    - Simplicity enforcement (Principle V)
+    
+  contact:
+    name: API Support
+    email: support@notes-api.local
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development server
+  - url: http://localhost:5173/api/v1
+    description: Vite dev server (HMR enabled)
+
+tags:
+  - name: notes
+    description: Note CRUD operations
+  - name: search
+    description: Search and filtering
+  - name: ai
+    description: AI summarization
+
+paths:
+  /notes:
+    get:
+      summary: List notes with pagination
+      description: |
+        Retrieve paginated list of notes sorted by last modified date (descending).
+        Supports page size configuration (default 50, max 200).
+      tags: [notes]
+      operationId: listNotes
+      parameters:
+        - name: page
+          in: query
+          description: Page number (1-indexed)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          description: Number of notes per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Paginated list of notes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotes'
+        '400':
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    
+    post:
+      summary: Create a new note
+      description: |
+        Create a new note with title, content, and optional tags.
+        Returns the created note with generated ID and timestamps.
+      tags: [notes]
+      operationId: createNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNoteRequest'
+      responses:
+        '201':
+          description: Note created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /notes/{id}:
+    parameters:
+      - name: id
+        in: path
+        description: Note UUID
+        required: true
+        schema:
+          type: string
+          format: uuid
+    
+    get:
+      summary: Get note by ID
+      description: Retrieve full note details including title, content, tags, and summary (if generated).
+      tags: [notes]
+      operationId: getNote
+      responses:
+        '200':
+          description: Note found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '404':
+          description: Note not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    
+    patch:
+      summary: Update note (partial updates supported)
+      description: |
+        Update note fields independently (PATCH semantics).
+        Only provided fields are updated. Version field required for optimistic locking.
+      tags: [notes]
+      operationId: updateNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNoteRequest'
+      responses:
+        '200':
+          description: Note updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Note not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict - version mismatch (optimistic locking failure)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    
+    delete:
+      summary: Delete note permanently
+      description: Permanently delete a note. This operation cannot be undone.
+      tags: [notes]
+      operationId: deleteNote
+      responses:
+        '204':
+          description: Note deleted successfully
+        '404':
+          description: Note not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /notes/search:
+    get:
+      summary: Search notes by keyword and/or tags
+      description: |
+        Search notes using full-text search on title/content and/or tag filtering.
+        Supports pagination. Tag filtering uses AND logic by default (note must have ALL specified tags).
+      tags: [search]
+      operationId: searchNotes
+      parameters:
+        - name: q
+          in: query
+          description: Keyword to search in title and content (case-insensitive, partial match)
+          required: false
+          schema:
+            type: string
+        - name: tags
+          in: query
+          description: Comma-separated list of tags (AND logic by default)
+          required: false
+          schema:
+            type: string
+          example: "work,important"
+        - name: matchAnyTag
+          in: query
+          description: If true, match notes with ANY specified tag (OR logic). Default is false (AND logic).
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: page
+          in: query
+          description: Page number (1-indexed)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          description: Number of results per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotes'
+        '400':
+          description: Invalid search parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  
+  /notes/{id}/summary:
+    parameters:
+      - name: id
+        in: path
+        description: Note UUID
+        required: true
+        schema:
+          type: string
+          format: uuid
+    
+    post:
+      summary: Generate AI summary for note
+      description: |
+        Generate or regenerate AI summary for note content. 
+        Uses OpenAI GPT-4o-mini with 30s timeout and 3 retries.
+        Summary is stored and returned with the note afterward.
+      tags: [ai]
+      operationId: generateSummary
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force:
+                  type: boolean
+                  description: Force regeneration even if summary already exists
+                  default: false
+      responses:
+        '200':
+          description: Summary generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SummaryResult'
+        '400':
+          description: Content too short for meaningful summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Note not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: AI service unavailable after retries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Request timeout after retries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Note:
+      type: object
+      required: [id, title, content, createdAt, updatedAt, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique note identifier (UUID v4)
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Note title
+          example: "Meeting Notes - Q2 Planning"
+        content:
+          type: string
+          minLength: 1
+          maxLength: 100000
+          description: Note content
+          example: "Discussed Q2 roadmap with team..."
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          maxItems: 20
+          description: Categorization tags (normalized: lowercase, trimmed)
+          example: ["work", "meetings", "q2"]
+        summary:
+          type: string
+          nullable: true
+          description: AI-generated summary (2-3 sentences), null if not generated
+          example: "Team discussed Q2 priorities including feature launch and hiring."
+        summaryModelVersion:
+          type: string
+          nullable: true
+          description: AI model version used for summary
+          example: "gpt-4o-mini-2024-07-18"
+        summaryGeneratedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When summary was generated (ISO 8601)
+          example: "2026-04-25T14:32:10.123Z"
+        createdAt:
+          type: string
+          format: date-time
+          description: When note was created (ISO 8601)
+          example: "2026-04-25T10:15:00.000Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last modification time (ISO 8601)
+          example: "2026-04-25T14:32:10.123Z"
+        version:
+          type: integer
+          minimum: 1
+          description: Optimistic locking version (incremented on each update)
+          example: 2
+    
+    CreateNoteRequest:
+      type: object
+      required: [title, content]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Note title (required)
+          example: "Meeting Notes"
+        content:
+          type: string
+          minLength: 1
+          maxLength: 100000
+          description: Note content (required)
+          example: "Discussed Q2 roadmap..."
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          maxItems: 20
+          description: Optional tags (will be normalized)
+          example: ["work", "important"]
+    
+    UpdateNoteRequest:
+      type: object
+      required: [version]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: New title (optional)
+        content:
+          type: string
+          minLength: 1
+          maxLength: 100000
+          description: New content (optional)
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+          maxItems: 20
+          description: New tags (optional, replaces existing)
+        version:
+          type: integer
+          minimum: 1
+          description: Current version for optimistic locking (required)
+          example: 2
+    
+    PaginatedNotes:
+      type: object
+      required: [notes, pagination]
+      properties:
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+        pagination:
+          type: object
+          required: [page, pageSize, totalCount, totalPages, hasMore]
+          properties:
+            page:
+              type: integer
+              minimum: 1
+              description: Current page number
+              example: 1
+            pageSize:
+              type: integer
+              minimum: 1
+              maximum: 200
+              description: Number of notes per page
+              example: 50
+            totalCount:
+              type: integer
+              minimum: 0
+              description: Total number of notes matching query
+              example: 237
+            totalPages:
+              type: integer
+              minimum: 0
+              description: Total number of pages
+              example: 5
+            hasMore:
+              type: boolean
+              description: Whether more pages are available
+              example: true
+    
+    SummaryResult:
+      type: object
+      required: [summary, modelVersion, generatedAt]
+      properties:
+        summary:
+          type: string
+          description: AI-generated summary (2-3 sentences)
+          example: "Team discussed Q2 priorities including feature launch and hiring."
+        modelVersion:
+          type: string
+          description: AI model version used
+          example: "gpt-4o-mini-2024-07-18"
+        generatedAt:
+          type: string
+          format: date-time
+          description: When summary was generated (ISO 8601)
+          example: "2026-04-25T14:32:10.123Z"
+    
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Error code
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "Title is required and must be 1-500 characters"
+        details:
+          type: object
+          description: Additional error context
+          example: { "field": "title", "constraint": "required" }

@@ -1,0 +1,45 @@
+{
+  "name": "note-taking-api",
+  "version": "1.0.0",
+  "description": "Smart note-taking application with CRUD, search, and AI summarization",
+  "type": "module",
+  "main": "dist/notes-core/index.js",
+  "types": "dist/notes-core/index.d.ts",
+  "scripts": {
+    "test": "vitest run --coverage",
+    "test:watch": "vitest watch",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:contract": "vitest run tests/contract",
+    "typecheck": "tsc --noEmit",
+    "db:init": "tsx src/db/init.ts",
+    "db:reset": "rm -f data/notes.db && npm run db:init",
+    "dev": "tsx src/server.ts",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AkashSimform/note-taking-api.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/AkashSimform/note-taking-api/issues"
+  },
+  "homepage": "https://github.com/AkashSimform/note-taking-api#readme",
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^25.6.0",
+    "@vitest/coverage-v8": "^1.6.1",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.3",
+    "vite": "^5.4.21",
+    "vitest": "^1.6.1"
+  },
+  "dependencies": {
+    "better-sqlite3": "^9.6.0",
+    "openai": "^4.104.0"
+  }
+}
